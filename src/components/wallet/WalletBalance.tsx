@@ -11,7 +11,17 @@ export const WalletBalance: React.FC = () => {
   const { showToast } = useNotifications();
   const [requestedLimit, setRequestedLimit] = useState('');
   const [busy, setBusy] = useState<'credit' | 'statement' | null>(null);
+  const [creditRequests, setCreditRequests] = useState<any[]>([]);
   if (!retailer) return null;
+
+  const loadCreditRequests = async () => {
+    try {
+      const rows = await zaamApi.listCreditRequests();
+      setCreditRequests(Array.isArray(rows) ? rows : []);
+    } catch {
+      setCreditRequests([]);
+    }
+  };
 
   const handleRequestIncrease = async () => {
     if (busy) return;
@@ -25,6 +35,7 @@ export const WalletBalance: React.FC = () => {
       await zaamApi.requestCreditIncrease(limit, 'Retailer portal credit increase request');
       showToast('Credit increase request submitted for staff review', 'success');
       setRequestedLimit('');
+      await loadCreditRequests();
     } catch (e: any) {
       showToast(e.message || 'Failed to submit credit request', 'error');
     } finally {
@@ -54,6 +65,7 @@ export const WalletBalance: React.FC = () => {
 
   useEffect(() => {
     refreshProfile?.();
+    loadCreditRequests();
   }, []);
 
   return (
@@ -131,6 +143,29 @@ export const WalletBalance: React.FC = () => {
               <span>{busy === 'statement' ? 'Downloading…' : 'Download statement'}</span>
             </button>
           </div>
+          {creditRequests.length > 0 && (
+            <div className="mt-4 pt-4 border-t border-white/10">
+              <p className="text-[10px] text-neutral-400 font-semibold uppercase tracking-wider mb-2">
+                Credit requests
+              </p>
+              <ul className="space-y-2 max-h-36 overflow-y-auto">
+                {creditRequests.slice(0, 8).map((row) => (
+                  <li
+                    key={row.id}
+                    className="flex items-center justify-between gap-3 text-xs text-neutral-200 bg-white/5 rounded-lg px-3 py-2"
+                  >
+                    <span>
+                      £{Number(row.requestedLimit ?? row.requested_limit ?? 0).toLocaleString('en-GB')}
+                      {row.reason ? ` · ${String(row.reason).slice(0, 40)}` : ''}
+                    </span>
+                    <span className="shrink-0 capitalize text-neutral-400">
+                      {row.status || 'pending'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </div>
     </div>

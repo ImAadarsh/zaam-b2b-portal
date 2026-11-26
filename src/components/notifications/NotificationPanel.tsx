@@ -86,11 +86,29 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
             key={item.id}
             role="button"
             tabIndex={0}
-            onClick={() => markAsRead(item.id)}
+            onClick={() => {
+              markAsRead(item.id);
+              if (item.actionUrl) {
+                if (item.actionUrl.startsWith('http')) {
+                  window.open(item.actionUrl, '_blank', 'noopener,noreferrer');
+                } else if (typeof window !== 'undefined') {
+                  window.location.href = item.actionUrl;
+                }
+                onNavigate?.();
+              }
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
                 markAsRead(item.id);
+                if (item.actionUrl) {
+                  if (item.actionUrl.startsWith('http')) {
+                    window.open(item.actionUrl, '_blank', 'noopener,noreferrer');
+                  } else {
+                    window.location.href = item.actionUrl;
+                  }
+                  onNavigate?.();
+                }
               }
             }}
             className={`p-3 rounded-xl border transition-all cursor-pointer flex items-start space-x-3 ${
@@ -107,6 +125,14 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
                 <span className="text-[10px] text-neutral-400 font-medium flex-shrink-0">{item.date}</span>
               </div>
               <p className="text-xs text-neutral-600 mt-0.5 line-clamp-2">{item.message}</p>
+              {(item as any).imageUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={(item as any).imageUrl}
+                  alt=""
+                  className="mt-2 max-h-24 rounded-lg object-cover border border-neutral-200"
+                />
+              )}
 
               {item.actionUrl && (
                 <Link

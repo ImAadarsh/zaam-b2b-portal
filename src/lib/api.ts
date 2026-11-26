@@ -318,6 +318,11 @@ export const zaamApi = {
     return json.data;
   },
 
+  async listCreditRequests() {
+    const json = await request<{ data: any[] }>('/wallet/credit-requests');
+    return json.data || [];
+  },
+
   async downloadStatement(): Promise<string> {
     return request<string>('/wallet/statement');
   },
