@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { X, ShoppingBag, Scale, Barcode, Layers, Sparkles, TrendingUp } from 'lucide-react';
-import { Product, ProductVariant } from '@/types';
+import { Product, ProductVariant, VariantGroup } from '@/types';
 import { useCart } from '@/context/CartContext';
 import { useNotifications } from '@/context/NotificationContext';
 import { ProductImage } from '@/components/ui/ProductImage';
@@ -36,16 +36,21 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant>(
     initialVariant || product.variants[0]
   );
+  const [selectedGroup, setSelectedGroup] = useState<VariantGroup | undefined>(undefined);
   const [orderQuantity, setOrderQuantity] = useState(1);
   const { addToCart, getItemQuantity, setIsCartDrawerOpen } = useCart();
   const { showToast } = useNotifications();
 
-  const inBasket = getItemQuantity(selectedVariant.id);
-  const addable = Math.max(0, getMaxOrderQty(selectedVariant) - inBasket);
+  const variantGroups = (product.variantGroups || []).filter((g) => g.variantId === selectedVariant.id);
+  const activeGroup = selectedGroup && selectedGroup.variantId === selectedVariant.id ? selectedGroup : undefined;
+  const rawMax = getMaxOrderQty(selectedVariant);
+  const maxForSelection = activeGroup && activeGroup.quantity > 0 ? Math.floor(rawMax / activeGroup.quantity) : rawMax;
+  const inBasket = getItemQuantity(selectedVariant.id, activeGroup?.id);
+  const addable = Math.max(0, maxForSelection - inBasket);
   const quantity = Math.min(orderQuantity, Math.max(addable, 1));
 
   const handleAddToCart = () => {
-    const result = addToCart(product, selectedVariant, quantity);
+    const result = addToCart(product, selectedVariant, quantity, activeGroup);
     const added = result.quantity - inBasket;
     if (added <= 0) {
       showToast(getAvailabilityMessage(selectedVariant), 'error');
@@ -206,13 +211,51 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               <p className={`font-bold text-[11px] ${STOCK_TONE_CLASS[stock.tone]}`}>{stock.label}</p>
             </div>
           </div>
+
+          {variantGroups.length > 0 && (
+            <div className="p-3 bg-neutral-50 rounded-xl border border-neutral-200 space-y-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">
+                Buy in Bulk Groups
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => { setSelectedGroup(undefined); setOrderQuantity(1); }}
+                  className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition ${
+                    !activeGroup
+                      ? 'border-zaam-green-600 bg-zaam-green-50 text-zaam-green-800'
+                      : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100'
+                  }`}
+                >
+                  Standard ({saleUnit}) · £{selectedVariant.casePrice.toFixed(2)}
+                </button>
+                {variantGroups.map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => { setSelectedGroup(g); setOrderQuantity(1); }}
+                    className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition text-left ${
+                      activeGroup?.id === g.id
+                        ? 'border-zaam-green-600 bg-zaam-green-50 text-zaam-green-800'
+                        : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100'
+                    }`}
+                  >
+                    <span>{g.name} ({g.quantity} units)</span>
+                    <span className="block text-[10px] font-normal text-neutral-500">
+                      £{g.totalPrice.toFixed(2)} (£{g.unitPrice.toFixed(2)}/ea) · {g.availableGroups} avail
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Modal Footer / Add to Basket Bar */}
         <div className="p-3 sm:p-4 border-t border-neutral-200 bg-neutral-50 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center space-x-3 w-full sm:w-auto justify-between sm:justify-start">
             <div>
-              <span className="text-xs font-semibold text-neutral-600 capitalize">{saleUnit} Qty:</span>
+              <span className="text-xs font-semibold text-neutral-600 capitalize">{activeGroup ? 'Group' : saleUnit} Qty:</span>
               {addable > 0 && quantity >= addable && (
                 <span className="block text-[10px] font-semibold text-amber-600">
                   {inBasket > 0 ? `${getAvailabilityMessage(selectedVariant)} (${inBasket} in basket)` : getAvailabilityMessage(selectedVariant)}
@@ -231,7 +274,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             <div className="text-right sm:text-left">
               <span className="text-[11px] text-neutral-400">Total (ex VAT):</span>
               <p className="text-base font-extrabold text-zaam-green-700">
-                £{(selectedVariant.casePrice * quantity).toFixed(2)}
+                £{((activeGroup ? activeGroup.totalPrice : selectedVariant.casePrice) * quantity).toFixed(2)}
               </p>
             </div>
 

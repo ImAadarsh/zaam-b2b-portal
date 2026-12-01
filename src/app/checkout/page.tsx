@@ -145,7 +145,9 @@ export default function CheckoutPage() {
         lines: cart.map((i) => ({
           variantId: i.variant.id,
           quantity: i.quantity,
-          unitPrice: getProductUnitPrice(i.product, i.variant, i.quantity)
+          unitPrice: getProductUnitPrice(i.product, i.variant, i.quantity, i.variantGroup),
+          variantGroupId: i.variantGroup?.id,
+          groupCount: i.variantGroup ? i.quantity : undefined
         })),
         shippingMethod: deliveryObj?.name,
         shippingMethodCode: deliveryObj?.code || deliveryObj?.id,

@@ -117,7 +117,7 @@ export const CartDrawer: React.FC = () => {
                 const units = getContainedUnits(item.quantity, item.variant);
                 return (
                 <div
-                  key={item.variant.id}
+                  key={`${item.variant.id}-${item.variantGroup?.id ?? 'std'}`}
                   className={`bg-white border rounded-xl p-3 shadow-soft-sm transition-all flex space-x-3 ${over ? 'border-rose-300' : 'border-neutral-200/80 hover:border-zaam-green-600/30'}`}
                 >
                   {/* Thumbnail */}
@@ -134,22 +134,26 @@ export const CartDrawer: React.FC = () => {
                       {item.product.brand} - {item.variant.name}
                     </h4>
                     <p className="text-[11px] text-neutral-500 truncate">
-                      Pack: {getPackLabel(item.variant) ?? EM_DASH} • SKU: {item.variant.sku}
+                      {item.variantGroup
+                        ? `Group: ${item.variantGroup.name} (${item.variantGroup.quantity} units/group)`
+                        : `Pack: ${getPackLabel(item.variant) ?? EM_DASH} • SKU: ${item.variant.sku}`}
                     </p>
                     <p className="text-[11px] text-neutral-500">
-                      {formatSaleQty(item.quantity, item.variant)}{units !== null ? ` · ${units} units` : ''}
+                      {item.variantGroup
+                        ? `${item.quantity} ${item.quantity === 1 ? 'group' : 'groups'} · ${item.quantity * item.variantGroup.quantity} total units`
+                        : `${formatSaleQty(item.quantity, item.variant)}${units !== null ? ` · ${units} units` : ''}`}
                     </p>
 
                     <div className="flex items-center justify-between mt-2">
                       {(() => {
-                        const unitPrice = getProductUnitPrice(item.product, item.variant, item.quantity);
+                        const unitPrice = getProductUnitPrice(item.product, item.variant, item.quantity, item.variantGroup);
                         return (
                           <div className="flex flex-col">
                             <span className="text-xs font-bold text-zaam-green-700">
                               £{(unitPrice * item.quantity).toFixed(2)}
                             </span>
                             <span className="text-[10px] text-neutral-400">
-                              (£{unitPrice.toFixed(2)}/{getSaleUnit(item.variant)})
+                              (£{unitPrice.toFixed(2)}/{item.variantGroup ? 'group' : getSaleUnit(item.variant)})
                             </span>
                           </div>
                         );
@@ -158,7 +162,7 @@ export const CartDrawer: React.FC = () => {
                       {/* Quantity Controls — 44px taps for mobile cashiers */}
                       <div className="flex items-center space-x-1 bg-neutral-100 rounded-xl p-0.5 border border-neutral-200">
                         <button
-                          onClick={() => updateQuantity(item.variant.id, item.quantity - 1)}
+                          onClick={() => updateQuantity(item.variant.id, item.quantity - 1, item.variantGroup?.id)}
                           className="min-w-[44px] min-h-[44px] w-11 h-11 flex items-center justify-center rounded-lg bg-white text-neutral-700 hover:bg-neutral-200 text-xs font-bold"
                           aria-label="Decrease quantity"
                         >
@@ -169,7 +173,7 @@ export const CartDrawer: React.FC = () => {
                         </span>
                         <button
                           onClick={() => {
-                            const result = updateQuantity(item.variant.id, item.quantity + 1);
+                            const result = updateQuantity(item.variant.id, item.quantity + 1, item.variantGroup?.id);
                             if (result.capped) showToast(getAvailabilityMessage(item.variant), 'warning');
                           }}
                           disabled={atLimit}

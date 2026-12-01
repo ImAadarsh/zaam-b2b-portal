@@ -33,6 +33,18 @@ export interface ProductVariant {
   vatRate: number; // 0.20 for 20%
 }
 
+export interface VariantGroup {
+  id: string;
+  variantId: string;
+  name: string;
+  groupSku: string | null;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+  currency: string;
+  availableGroups: number;
+}
+
 export interface Product {
   id: string;
   sku: string;
@@ -49,6 +61,7 @@ export interface Product {
     pricePerCase: number;
   }[];
   variants: ProductVariant[];
+  variantGroups?: VariantGroup[];
   nutrition?: {
     sugarContent?: string;
     energyKcal?: string;
@@ -59,7 +72,8 @@ export interface Product {
 export interface CartItem {
   product: Product;
   variant: ProductVariant;
-  quantity: number; // in the variant's sale unit (see saleUnit)
+  variantGroup?: VariantGroup;
+  quantity: number; // in the variant's sale unit (or group count when variantGroup is set)
 }
 
 export interface RetailerProfile {

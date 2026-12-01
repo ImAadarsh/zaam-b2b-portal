@@ -177,7 +177,7 @@ export const zaamApi = {
   },
 
   async createOrder(payload: {
-    lines: { variantId: string; quantity: number; unitPrice?: number }[];
+    lines: { variantId: string; quantity: number; unitPrice?: number; variantGroupId?: string; groupCount?: number }[];
     shippingMethod?: string;
     shippingMethodCode?: string;
     customerNotes?: string;
